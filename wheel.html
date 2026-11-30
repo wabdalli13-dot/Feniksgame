@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Колесо баланса профессий</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #eef2f7; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
+  .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 800px; width: 100%; }
+  h1 { text-align: center; color: #1a2a44; margin-bottom: 5px; }
+  .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 25px; font-size: 14px; }
+  .main-layout { display: flex; gap: 30px; flex-wrap: wrap; justify-content: center; }
+  .controls { flex: 1; min-width: 280px; }
+  .slider-group { margin-bottom: 15px; }
+  .slider-group label { display: flex; justify-content: space-between; font-size: 14px; color: #2c3e50; margin-bottom: 5px; font-weight: bold; }
+  .slider-group input[type="range"] { width: 100%; cursor: pointer; }
+  .viz { flex: 1; min-width: 300px; display: flex; justify-content: center; align-items: center; }
+  canvas { max-width: 100%; height: auto; }
+  .result-box { margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px; border: 1px solid #e0e0e0; }
+  .result-box h2 { margin-top: 0; color: #1a2a44; font-size: 20px; }
+  .result-box p { margin: 8px 0; color: #2c3e50; font-size: 15px; line-height: 1.5; }
+  .highlight { color: #2980b9; font-weight: bold; }
+  .restart { margin-top: 20px; padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 15px; }
+  .restart:hover { background: #2980b9; }
+  .note { font-size: 12px; color: #95a5a6; margin-top: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Колесо баланса профессий</h1>
+  <div class="subtitle">Оцени от 1 до 10, насколько тебе близка каждая роль. Нельзя ставить всем 10 — выбери приоритеты!</div>
+
+  <div class="main-layout">
+    <div class="controls" id="controls">
+      <!-- Ползунки добавятся через JS -->
+    </div>
+    <div class="viz">
+      <canvas id="wheelCanvas" width="350" height="350"></canvas>
+    </div>
+  </div>
+
+  <div class="result-box" id="resultBox" style="display:none;">
+    <h2>Твой профиль</h2>
+    <div id="resultText"></div>
+    <button class="restart" onclick="resetWheel()">Пройти заново</button>
+  </div>
+  <div class="note">«Перекос» колеса — это не ошибка, а карта энергии. Задача — понять, куда оно «едет».</div>
+</div>
+
+<script>
+const roles = [
+  "Предприниматель", "Коммуникатор", "Инноватор", "Специалист",
+  "Функционалист", "Аналитик", "Администратор", "Менеджер"
+];
+
+let values = new Array(8).fill(5); // Начальные значения ползунков
+
+const canvas = document.getElementById('wheelCanvas');
+const ctx = canvas.getContext('2d');
+const centerX = canvas.width / 2;
+const centerY = canvas.height / 2;
+const radius = Math.min(centerX, centerY) - 40;
+
+function drawWheel() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  
+  const numSectors = roles.length;
+  const angleStep = (Math.PI * 2) / numSectors;
+
+  // Рисуем сетку (кольца)
+  ctx.strokeStyle = "#e0e0e0";
+  ctx.lineWidth = 1;
+  for (let r = 1; r <= 5; r++) {
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, (radius / 5) * r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Рисуем оси и подписи
+  ctx.fillStyle = "#2c3e50";
+  ctx.font = "12px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  for (let i = 0; i < numSectors; i++) {
+    const angle = i * angleStep - Math.PI / 2;
+    const x = centerX + Math.cos(angle) * radius;
+    const y = centerY + Math.sin(angle) * radius;
+    
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+
+    // Подписи ролей
+    const labelX = centerX + Math.cos(angle) * (radius + 20);
+    const labelY = centerY + Math.sin(angle) * (radius + 20);
+    const shortLabel = roles[i].length > 10 ? roles[i].substring(0, 10) + "…" : roles[i];
+    ctx.fillText(shortLabel, labelX, labelY);
+  }
+
+  // Рисуем заполненную фигуру
+  ctx.beginPath();
+  for (let i = 0; i < numSectors; i++) {
+    const angle = i * angleStep - Math.PI / 2;
+    const val = values[i] / 10; // от 0 до 1
+    const x = centerX + Math.cos(angle) * radius * val;
+    const y = centerY + Math.sin(angle) * radius * val;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(52, 152, 219, 0.4)";
+  ctx.fill();
+  ctx.strokeStyle = "#2980b9";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Точки на вершинах
+  for (let i = 0; i < numSectors; i++) {
+    const angle = i * angleStep - Math.PI / 2;
+    const val = values[i] / 10;
+    const x = centerX + Math.cos(angle) * radius * val;
+    const y = centerY + Math.sin(angle) * radius * val;
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI * 2);
+    ctx.fillStyle = "#2980b9";
+    ctx.fill();
+  }
+}
+
+function initControls() {
+  const controls = document.getElementById('controls');
+  controls.innerHTML = "";
+  roles.forEach((role, i) => {
+    const div = document.createElement('div');
+    div.className = 'slider-group';
+    div.innerHTML = `
+      <label><span>${role}</span><span id="val-${i}">${values[i]}</span></label>
+      <input type="range" min="1" max="10" value="${values[i]}" oninput="updateValue(${i}, this.value)">
+    `;
+    controls.appendChild(div);
+  });
+}
+
+function updateValue(index, val) {
+  values[index] = parseInt(val);
+  document.getElementById(`val-${index}`).innerText = val;
+  
+  // Проверка на максимум три "десятки"
+  const tens = values.filter(v => v === 10).length;
+  if (tens > 3) {
+    alert("Нельзя ставить больше трёх «десяток». Выбери приоритеты!");
+    values[index] = 9; // сбрасываем текущий на 9
+    document.querySelectorAll('input[type="range"]')[index].value = 9;
+    document.getElementById(`val-${index}`).innerText = 9;
+  }
+
+  drawWheel();
+  updateResult();
+}
+
+function updateResult() {
+  const box = document.getElementById('resultBox');
+  const text = document.getElementById('resultText');
+  box.style.display = 'block';
+
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const spread = max - min;
+
+  const topIndices = values.map((v, i) => ({ v, i })).sort((a, b) => b.v - a.v).slice(0, 3);
+  const topRoles = topIndices.map(item => roles[item.i]);
+
+  let html = `<p>Индекс баланса (среднее): <span class="highlight">${avg.toFixed(1)}</span></p>`;
+  html += `<p>Разброс (насколько колесо неровное): <span class="highlight">${spread}</span></p>`;
+  html += `<p>Твои сильные сектора: <span class="highlight">${topRoles.join(', ')}</span></p>`;
+
+  if (spread >= 7) {
+    html += `<p><strong>Тип «Звезда»:</strong> яркая склонность, но узкий кругозор. Расширяй опыт!</p>`;
+  } else if (spread <= 2) {
+    html += `<p><strong>Тип «Ровное колесо»:</strong> гибкость, но возможна неопределённость. Попробуй углубиться в 1–2 роли.</p>`;
+  } else {
+    html += `<p><strong>Смешанный тип:</strong> есть выраженные склонности и зоны роста. Это хороший баланс!</p>`;
+  }
+
+  text.innerHTML = html;
+}
+
+function resetWheel() {
+  values.fill(5);
+  initControls();
+  drawWheel();
+  document.getElementById('resultBox').style.display = 'none';
+}
+
+initControls();
+drawWheel();
+updateResult();
+</script>
+</body>
+</html>
