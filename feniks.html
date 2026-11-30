@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Проект Феникс — ситуационный тест</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #eef2f7; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 20px; }
+  .container { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); max-width: 700px; width: 100%; }
+  h1 { text-align: center; color: #1a2a44; margin-bottom: 5px; }
+  .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 25px; font-size: 14px; }
+  .progress { text-align: center; color: #7f8c8d; margin-bottom: 15px; font-size: 14px; }
+  .situation { font-size: 18px; margin-bottom: 20px; color: #2c3e50; line-height: 1.4; }
+  .option { display: block; width: 100%; padding: 14px; margin: 10px 0; background: #f4f6f9; border: 2px solid transparent; border-radius: 10px; font-size: 15px; cursor: pointer; text-align: left; transition: all 0.2s; line-height: 1.4; }
+  .option:hover { background: #e8eef7; border-color: #3498db; }
+  .result { margin-top: 10px; }
+  .role { margin: 12px 0; padding: 14px; background: #eaf7f3; border-left: 5px solid #1abc9c; border-radius: 6px; }
+  .role h3 { margin: 0 0 6px 0; color: #16a085; font-size: 18px; }
+  .role p { margin: 4px 0; color: #2c3e50; font-size: 14px; }
+  .soft { margin: 12px 0; padding: 14px; background: #fef5e7; border-left: 5px solid #f39c12; border-radius: 6px; }
+  .soft h3 { margin: 0 0 6px 0; color: #d68910; font-size: 16px; }
+  .soft p { margin: 4px 0; color: #2c3e50; font-size: 14px; }
+  .restart { margin-top: 20px; padding: 12px 24px; background: #3498db; color: white; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+  .restart:hover { background: #2980b9; }
+  .note { font-size: 12px; color: #95a5a6; margin-top: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Проект «Феникс»</h1>
+  <div class="subtitle">Ситуационный игровой тест · 7 точек выбора · 10–15 минут</div>
+  <div id="content"></div>
+</div>
+
+<script>
+const roles = {
+  "Предприниматель": { desc: "Инициативный, готов рисковать, ищет новые возможности.", prof: "Бизнесмен, стартап-основатель, продюсер, торговый представитель." },
+  "Коммуникатор": { desc: "Общительный, умеет слушать и договариваться, работает с людьми.", prof: "HR-менеджер, психолог, учитель, журналист, продавец." },
+  "Инноватор": { desc: "Креативный, генерирует идеи, нестандартно мыслит.", prof: "Дизайнер, маркетолог, разработчик новых продуктов, режиссёр." },
+  "Специалист": { desc: "Эксперт в узкой области, глубокие профессиональные знания.", prof: "Врач, инженер, программист, учёный, юрист." },
+  "Функционалист": { desc: "Исполнительный, надёжный, чётко выполняет инструкции.", prof: "Бухгалтер, делопроизводитель, оператор, контролёр." },
+  "Аналитик": { desc: "Логичный, любит данные, систематизирует информацию.", prof: "Аналитик данных, экономист, аудитор, исследователь." },
+  "Администратор": { desc: "Организует процессы, планирует, контролирует.", prof: "Офис-менеджер, администратор проектов, логист, завуч." },
+  "Менеджер": { desc: "Управляет командой, мотивирует, координирует.", prof: "Руководитель отдела, проект-менеджер, тимлид, директор." }
+};
+
+const softNames = {
+  "К": "Коммуникация",
+  "Л": "Лидерство",
+  "КМ": "Критическое мышление",
+  "ЭИ": "Эмоциональный интеллект"
+};
+
+const questions = [
+  { text: "Точка 1. «Первый шаг». Ты один в переговорной. До дедлайна 4 дня. Что сделаешь?", options: [
+    { text: "Сразу соберу команду и объявлю план.", role: "Администратор", soft: { "Л": 2, "К": 1 } },
+    { text: "Погружусь в данные клиента, прежде чем что-то предлагать.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Позвоню клиенту и поговорю с ним лично.", role: "Коммуникатор", soft: { "К": 2, "ЭИ": 1 } },
+    { text: "Набросаю 3 смелых гипотезы решения.", role: "Инноватор", soft: { "КМ": 2 } },
+    { text: "Возьму ответственность единолично и буду действовать быстро.", role: "Предприниматель", soft: { "Л": 2 } }
+  ]},
+  { text: "Точка 2. «Команда». В команде: скептик-разработчик, молчаливый дизайнер, энергичный маркетолог, занятой тестировщик. Твои действия?", options: [
+    { text: "Распределю роли и сроки по чек-листу.", role: "Администратор", soft: { "Л": 2 } },
+    { text: "Проведу интервью с каждым, узнаю мотивацию.", role: "Коммуникатор", soft: { "ЭИ": 2 } },
+    { text: "Дам каждому задачу «под силу» и замерю результат.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Устрою мозговой штурм без рамок.", role: "Инноватор", soft: { "К": 1, "КМ": 1 } },
+    { text: "Возьму на себя самое сложное, остальным — простое.", role: "Предприниматель", soft: { "Л": 1, "КМ": 1 } }
+  ]},
+  { text: "Точка 3. «Конфликт». Разработчик и маркетолог спорят о приоритетах. Совещание стоит. Что сделаешь?", options: [
+    { text: "Выслушаю обоих и найду компромисс.", role: "Коммуникатор", soft: { "ЭИ": 2, "К": 1 } },
+    { text: "Верну к данным: что говорят метрики?", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Приму решение сам и назначу ответственного.", role: "Менеджер", soft: { "Л": 1 } },
+    { text: "Предложу нестандартный третий вариант.", role: "Инноватор", soft: { "КМ": 2 } },
+    { text: "Отложу спор, разведу задачи по времени.", role: "Функционалист", soft: { "КМ": 1 } }
+  ]},
+  { text: "Точка 4. «Кризис». За день до сдачи клиент меняет требования. Твои действия?", options: [
+    { text: "Согласую новый объём и перепланирую.", role: "Администратор", soft: { "Л": 2, "К": 1 } },
+    { text: "Быстро оценю риски и предложу клиенту альтернативу.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Поговорю с клиентом, пойму его настоящую боль.", role: "Коммуникатор", soft: { "ЭИ": 2 } },
+    { text: "Соберу команду на экстренный спринт-мозгоштурм.", role: "Инноватор", soft: { "К": 1, "Л": 1 } },
+    { text: "Возьму риск на себя и пообещаю результат.", role: "Предприниматель", soft: { "Л": 2 } }
+  ]},
+  { text: "Точка 5. «Презентация». Защита перед руководством. 10 минут. Как построишь выступление?", options: [
+    { text: "Чёткая структура: проблема — решение — план.", role: "Администратор", soft: { "К": 2 } },
+    { text: "Цифры, графики, прогнозы.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "История клиента и эмоциональный сторителлинг.", role: "Коммуникатор", soft: { "К": 2, "ЭИ": 1 } },
+    { text: "Демо прототипа и «вау-эффект».", role: "Инноватор", soft: { "К": 2 } },
+    { text: "Сразу перейду к предложению и возьму инициативу.", role: "Предприниматель", soft: { "Л": 2 } }
+  ]},
+  { text: "Точка 6. «Обратная связь». Руководитель критикует твоё решение. Что сделаешь?", options: [
+    { text: "Запишу замечания и составлю план доработки.", role: "Администратор", soft: { "КМ": 2 } },
+    { text: "Задам уточняющие вопросы, докопаюсь до сути.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Поблагодарю и обсужу, как улучшить вместе.", role: "Коммуникатор", soft: { "ЭИ": 2 } },
+    { text: "Предложу альтернативную интерпретацию.", role: "Инноватор", soft: { "КМ": 1, "К": 1 } },
+    { text: "Отстою свою позицию с аргументами.", role: "Предприниматель", soft: { "Л": 1, "КМ": 1 } }
+  ]},
+  { text: "Точка 7. «Следующий шаг». Проект сдан. Чем займёшься дальше?", options: [
+    { text: "Возглавлю новый пилотный проект.", role: "Предприниматель", soft: { "Л": 2 } },
+    { text: "Углублюсь в аналитику и метрики.", role: "Аналитик", soft: { "КМ": 2 } },
+    { text: "Буду развивать отношения с клиентами.", role: "Коммуникатор", soft: { "К": 2, "ЭИ": 1 } },
+    { text: "Налажу процессы в отделе.", role: "Администратор", soft: { "Л": 2, "К": 1 } },
+    { text: "Придумаю новый продукт с нуля.", role: "Инноватор", soft: { "КМ": 2 } }
+  ]}
+];
+
+let current = 0;
+let roleScores = {};
+let softScores = {};
+Object.keys(roles).forEach(r => roleScores[r] = 0);
+Object.keys(softNames).forEach(s => softScores[s] = 0);
+
+function render() {
+  const content = document.getElementById('content');
+  if (current < questions.length) {
+    const q = questions[current];
+    let html = `<div class="progress">Ситуация ${current + 1} из ${questions.length}</div>`;
+    html += `<div class="situation">${q.text}</div>`;
+    q.options.forEach((opt, i) => {
+      html += `<button class="option" onclick="choose(${i})">${opt.text}</button>`;
+    });
+    content.innerHTML = html;
+  } else {
+    const sortedRoles = Object.entries(roleScores).sort((a, b) => b[1] - a[1]);
+    const topRoles = sortedRoles.slice(0, 2);
+    const sortedSoft = Object.entries(softScores).sort((a, b) => b[1] - a[1]);
+    const topSoft = sortedSoft.slice(0, 2);
+
+    let html = `<h1>Твой профиль</h1>`;
+    html += `<div class="role"><h3>Ведущая роль: ${topRoles[0][0]} (${topRoles[0][1]} балл(ов))</h3><p>${roles[topRoles[0][0]].desc}</p><p><strong>Профессии:</strong> ${roles[topRoles[0][0]].prof}</p></div>`;
+    if (topRoles[1] && topRoles[1][1] > 0) {
+      html += `<div class="role"><h3>Дополнение: ${topRoles[1][0]} (${topRoles[1][1]} балл(ов))</h3><p>${roles[topRoles[1][0]].desc}</p></div>`;
+    }
+    html += `<div class="soft"><h3>Твои сильные soft skills</h3>`;
+    topSoft.forEach(([s, v]) => {
+      if (v > 0) html += `<p><strong>${softNames[s]}</strong> — ${v} балл(ов)</p>`;
+    });
+    html += `</div>`;
+    html += `<div class="note">Это не диагноз. Результат — гипотеза для беседы с психологом и повод задуматься о своих склонностях.</div>`;
+    html += `<button class="restart" onclick="restart()">Пройти заново</button>`;
+    content.innerHTML = html;
+  }
+}
+
+function choose(index) {
+  const q = questions[current];
+  const opt = q.options[index];
+  roleScores[opt.role] += 1;
+  if (opt.soft) {
+    for (const [s, v] of Object.entries(opt.soft)) {
+      softScores[s] += v;
+    }
+  }
+  current++;
+  render();
+}
+
+function restart() {
+  current = 0;
+  Object.keys(roleScores).forEach(r => roleScores[r] = 0);
+  Object.keys(softScores).forEach(s => softScores[s] = 0);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
